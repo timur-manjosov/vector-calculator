@@ -13,7 +13,7 @@ import numbers
 import reprlib
 from collections.abc import Iterable, Iterator
 from fractions import Fraction
-from typing import Self, cast
+from typing import Self, SupportsIndex, cast, overload
 
 from vector_calculator.exceptions import DimensionMismatchError, ZeroVectorError
 
@@ -88,7 +88,13 @@ class Vector:
     def __iter__(self) -> Iterator[Scalar]:
         return iter(self._components)
 
-    def __getitem__(self, index: int) -> Scalar:
+    @overload
+    def __getitem__(self, index: SupportsIndex) -> Scalar: ...
+
+    @overload
+    def __getitem__(self, index: slice) -> tuple[Scalar, ...]: ...
+
+    def __getitem__(self, index: SupportsIndex | slice) -> Scalar | tuple[Scalar, ...]:
         return self._components[index]
 
     # -- Equality / hashing -------------------------------------------------
