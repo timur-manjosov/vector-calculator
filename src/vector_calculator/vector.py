@@ -15,7 +15,11 @@ from collections.abc import Iterable, Iterator
 from fractions import Fraction
 from typing import Self, SupportsIndex, cast, overload
 
-from vector_calculator.exceptions import DimensionMismatchError, ZeroVectorError
+from vector_calculator.exceptions import (
+    DimensionMismatchError,
+    NonFiniteError,
+    ZeroVectorError,
+)
 
 __all__ = ["Scalar", "Vector"]
 
@@ -102,7 +106,12 @@ class Vector:
     def __eq__(self, other: object) -> bool:
         if not isinstance(other, Vector):
             return NotImplemented
-        return self._components == other._components
+        # Compare component by component instead of comparing the tuples:
+        # tuple equality treats a nan as equal to itself when it is the very
+        # same object, which would make the result depend on object identity.
+        return self.dimension == other.dimension and all(
+            a == b for a, b in zip(self._components, other._components, strict=True)
+        )
 
     def __hash__(self) -> int:
         return hash(self._components)
@@ -199,7 +208,8 @@ class Vector:
         """
         return Vector(
             *self._unit_components(
-                "The zero vector has no direction and cannot be normalized."
+                "normalize()",
+                "The zero vector has no direction and cannot be normalized.",
             )
         )
 
@@ -218,8 +228,8 @@ class Vector:
         """
         self._check_same_dimension(other)
         message = "The angle to the zero vector is undefined."
-        u = self._unit_components(message)
-        v = other._unit_components(message)
+        u = self._unit_components("angle()", message)
+        v = other._unit_components("angle()", message)
         # Kahan's formula is accurate over the whole range [0, pi], unlike
         # acos(cos_theta), which is ill-conditioned near 0 and pi.
         difference = math.hypot(*(a - b for a, b in zip(u, v, strict=True)))
@@ -240,7 +250,10 @@ class Vector:
             ZeroVectorError: If ``other`` is the zero vector.
         """
         self._check_same_dimension(other)
-        direction = other._unit_components("Cannot project onto the zero vector.")
+        direction = other._unit_components(
+            "project_onto()", "Cannot project onto the zero vector."
+        )
+        self._check_finite("project_onto()")
         # Scale this vector by a power of two (exact) so that the dot product
         # with the unit direction can neither overflow nor underflow.
         exponent, scaled = _scale_to_unit_range(self._float_components())
@@ -253,16 +266,24 @@ class Vector:
         if self.dimension != other.dimension:
             raise DimensionMismatchError(self.dimension, other.dimension)
 
+    def _check_finite(self, operation: str) -> None:
+        if not all(map(math.isfinite, self._components)):
+            raise NonFiniteError(
+                f"{operation} needs finite components, got {self!r}. The "
+                "direction of a vector with nan or inf components is undefined."
+            )
+
     def _float_components(self) -> tuple[float, ...]:
         return tuple(float(component) for component in self._components)
 
-    def _unit_components(self, zero_message: str) -> tuple[float, ...]:
+    def _unit_components(self, operation: str, zero_message: str) -> tuple[float, ...]:
         """Return the components of the unit vector in this direction.
 
         The vector is first scaled by a power of two so that its largest
         component lies in ``[0.5, 1)``. Scaling by a power of two is exact,
         and afterwards the length can neither overflow nor underflow.
         """
+        self._check_finite(operation)
         exponent, scaled = _scale_to_unit_range(self._float_components())
         if not any(scaled):
             raise ZeroVectorError(zero_message)

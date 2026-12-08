@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from vector_calculator.exceptions import (
     DimensionMismatchError,
+    NonFiniteError,
     VectorError,
     ZeroVectorError,
 )
@@ -15,5 +16,6 @@ __all__ = [
     "VectorError",
     "DimensionMismatchError",
     "ZeroVectorError",
+    "NonFiniteError",
 ]
 __version__ = "0.1.0"

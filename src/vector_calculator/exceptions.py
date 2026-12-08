@@ -8,7 +8,12 @@ backwards compatible with the previous API, which raised plain ``ValueError``.
 
 from __future__ import annotations
 
-__all__ = ["VectorError", "DimensionMismatchError", "ZeroVectorError"]
+__all__ = [
+    "VectorError",
+    "DimensionMismatchError",
+    "ZeroVectorError",
+    "NonFiniteError",
+]
 
 
 class VectorError(Exception):
@@ -31,4 +36,13 @@ class ZeroVectorError(VectorError, ValueError):
 
     Examples are normalization, the angle to another vector, and projection
     onto the zero vector -- none of which have a defined direction.
+    """
+
+
+class NonFiniteError(VectorError, ValueError):
+    """Raised when an operation needs finite components but got nan or inf.
+
+    Arithmetic follows IEEE 754 and propagates ``nan`` and ``inf``, but
+    operations that need a direction -- normalization, angles and
+    projections -- are undefined for such vectors.
     """
