@@ -29,14 +29,25 @@ packages = ["src/vector_calculator"]
 [tool.pytest.ini_options]
 # Run the test suite straight from the source tree without an install step.
 pythonpath = ["src"]
-testpaths = ["tests"]
+# The docstring examples and the README are tested as doctests.
+testpaths = ["tests", "src", "README.md"]
+addopts = ["--doctest-modules", "--doctest-glob=*.md", "--strict-markers"]
+xfail_strict = true
 
 [tool.ruff]
 src = ["src", "tests"]
 line-length = 88
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "SIM"]
+select = ["E", "F", "I", "UP", "B", "SIM", "D", "RUF"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"
+
+[tool.ruff.lint.per-file-ignores]
+# Tests and examples document themselves through their names.
+"tests/**" = ["D1"]
+"examples/**" = ["D1"]
 
 [tool.pyright]
 extraPaths = ["src"]

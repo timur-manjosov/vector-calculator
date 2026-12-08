@@ -33,12 +33,12 @@ from vector_calculator import Vector
 v1 = Vector(3, 4)
 v2 = Vector(1, 2)
 
-v1 + v2            # Vector(4, 6)
-2 * v1             # Vector(6, 8)
-abs(v1)            # 5.0
-v1.dot(v2)         # 11
-v1.normalize()     # Vector(0.6, 0.8)
-v1.project_onto(Vector(1, 0))   # Vector(3.0, 0.0)
+v1 + v2  # Vector(4, 6)
+2 * v1  # Vector(6, 8)
+abs(v1)  # 5.0
+v1.dot(v2)  # 11
+v1.normalize()  # Vector(0.6, 0.8)
+v1.project_onto(Vector(1, 0))  # Vector(3.0, 0.0)
 ```
 
 See [`examples/demo.py`](examples/demo.py) for a full tour:

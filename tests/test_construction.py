@@ -23,7 +23,7 @@ def test_zero_dimensional_vector_is_allowed() -> None:
 def test_repr_roundtrips_through_eval() -> None:
     v = Vector(3, 4)
     assert repr(v) == "Vector(3, 4)"
-    assert eval(repr(v)) == v  # noqa: S307 - trusted input in a test
+    assert eval(repr(v)) == v
 
 
 def test_is_immutable() -> None:
