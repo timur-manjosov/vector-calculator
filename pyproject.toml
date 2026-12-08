@@ -24,7 +24,14 @@ dependencies = []
 vecalc = "vector_calculator.cli:main"
 
 [project.optional-dependencies]
-dev = ["pytest>=8", "ruff>=0.5"]
+dev = [
+    "build>=1.3",
+    "hypothesis>=6.170",
+    "mypy>=2.4",
+    "pytest>=9",
+    # Ruff changes its formatting and default rules between minor releases.
+    "ruff~=0.17.6",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/vector_calculator"]
