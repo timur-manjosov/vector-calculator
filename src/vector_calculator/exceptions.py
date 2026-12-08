@@ -10,6 +10,7 @@ from __future__ import annotations
 
 __all__ = [
     "VectorError",
+    "DimensionError",
     "DimensionMismatchError",
     "ZeroVectorError",
     "NonFiniteError",
@@ -20,7 +21,11 @@ class VectorError(Exception):
     """Base class for every error raised by :mod:`vector_calculator`."""
 
 
-class DimensionMismatchError(VectorError, ValueError):
+class DimensionError(VectorError, ValueError):
+    """Raised when an operation does not support a vector's dimension."""
+
+
+class DimensionMismatchError(DimensionError):
     """Raised when an operation needs two vectors of equal dimension."""
 
     def __init__(self, left: int, right: int) -> None:

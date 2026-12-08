@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from vector_calculator.exceptions import (
+    DimensionError,
     DimensionMismatchError,
     NonFiniteError,
     VectorError,
@@ -14,6 +15,7 @@ __all__ = [
     "Scalar",
     "Vector",
     "VectorError",
+    "DimensionError",
     "DimensionMismatchError",
     "ZeroVectorError",
     "NonFiniteError",

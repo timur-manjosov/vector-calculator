@@ -3,10 +3,11 @@
 from __future__ import annotations
 
 import math
+from fractions import Fraction
 
 import pytest
 
-from vector_calculator import Vector
+from vector_calculator import DimensionError, Vector
 
 
 def test_magnitude() -> None:
@@ -42,3 +43,66 @@ def test_projection() -> None:
     # Projecting onto an axis keeps only that component.
     assert Vector(3, 4).project_onto(Vector(1, 0)) == Vector(3, 0)
     assert Vector(2, 2).project_onto(Vector(0, 5)) == Vector(0, 2)
+
+
+# -- cross -------------------------------------------------------------------
+
+
+def test_cross_product_of_unit_axes() -> None:
+    x, y, z = Vector(1, 0, 0), Vector(0, 1, 0), Vector(0, 0, 1)
+    assert x.cross(y) == z
+    assert y.cross(z) == x
+    assert z.cross(x) == y
+    assert y.cross(x) == -z
+
+
+def test_cross_product_is_orthogonal_to_both_inputs() -> None:
+    a, b = Vector(1, 2, 3), Vector(4, 5, 6)
+    c = a.cross(b)
+    assert c == Vector(-3, 6, -3)
+    assert c.dot(a) == 0
+    assert c.dot(b) == 0
+
+
+def test_cross_product_of_parallel_vectors_is_zero() -> None:
+    assert Vector(1, 2, 3).cross(Vector(2, 4, 6)) == Vector(0, 0, 0)
+
+
+def test_cross_product_keeps_exact_types() -> None:
+    c = Vector(Fraction(1, 2), 0, 0).cross(Vector(0, Fraction(1, 3), 0))
+    assert c == Vector(0, 0, Fraction(1, 6))
+    assert type(c[2]) is Fraction
+
+
+@pytest.mark.parametrize(
+    ("a", "b"),
+    [
+        (Vector(1, 0), Vector(0, 1)),
+        (Vector(1, 0, 0, 0), Vector(0, 1, 0, 0)),
+        (Vector(1, 0, 0), Vector(0, 1)),
+        (Vector(), Vector()),
+    ],
+)
+def test_cross_product_requires_three_dimensions(a: Vector, b: Vector) -> None:
+    with pytest.raises(DimensionError, match="only defined for 3-dimensional"):
+        a.cross(b)
+
+
+# -- distance_to ---------------------------------------------------------------
+
+
+def test_distance() -> None:
+    assert Vector(1, 2).distance_to(Vector(4, 6)) == 5.0
+    assert Vector(4, 6).distance_to(Vector(1, 2)) == 5.0
+    assert Vector(1, 2).distance_to(Vector(1, 2)) == 0.0
+    assert Vector().distance_to(Vector()) == 0.0
+    assert Vector(Fraction(1, 2)).distance_to(Vector(0)) == 0.5
+
+
+def test_distance_at_the_extremes_of_the_float_range() -> None:
+    assert Vector(1e200, 0).distance_to(Vector(-1e200, 0)) == 2e200
+    assert Vector(1e-300, 0).distance_to(Vector(0, 1e-300)) == pytest.approx(
+        math.sqrt(2) * 1e-300
+    )
+    # The true distance is larger than the largest float.
+    assert Vector(1e308, 0).distance_to(Vector(-1e308, 0)) == math.inf

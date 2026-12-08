@@ -8,6 +8,7 @@ from typing import Any
 import pytest
 
 from vector_calculator import (
+    DimensionError,
     DimensionMismatchError,
     Vector,
     VectorError,
@@ -20,6 +21,8 @@ BINARY_OPERATIONS: list[Callable[[Vector, Vector], Any]] = [
     lambda a, b: a.dot(b),
     lambda a, b: a.angle(b),
     lambda a, b: a.project_onto(b),
+    lambda a, b: a.distance_to(b),
+    lambda a, b: a.isclose(b),
 ]
 
 
@@ -56,3 +59,9 @@ def test_package_errors_share_a_common_base() -> None:
     assert issubclass(VectorError, Exception)
     assert issubclass(DimensionMismatchError, ValueError)
     assert issubclass(ZeroVectorError, ValueError)
+
+
+def test_dimension_errors_share_a_base() -> None:
+    assert issubclass(DimensionMismatchError, DimensionError)
+    assert issubclass(DimensionError, VectorError)
+    assert issubclass(DimensionError, ValueError)

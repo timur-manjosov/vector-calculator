@@ -16,6 +16,7 @@ from fractions import Fraction
 from typing import Self, SupportsIndex, cast, overload
 
 from vector_calculator.exceptions import (
+    DimensionError,
     DimensionMismatchError,
     NonFiniteError,
     ZeroVectorError,
@@ -260,14 +261,56 @@ class Vector:
         length_along = math.sumprod(scaled, direction)
         return Vector(*(_ldexp(length_along * u, exponent) for u in direction))
 
+    def cross(self, other: Vector) -> Vector:
+        """Return the cross product with ``other`` (3-dimensional only)."""
+        if self.dimension != 3 or other.dimension != 3:
+            raise DimensionError(
+                "The cross product is only defined for 3-dimensional vectors, "
+                f"got dimensions {self.dimension} and {other.dimension}."
+            )
+        a1, a2, a3 = self._components
+        b1, b2, b3 = other._components
+        return Vector(a2 * b3 - a3 * b2, a3 * b1 - a1 * b3, a1 * b2 - a2 * b1)
+
+    def distance_to(self, other: Vector) -> float:
+        """Return the Euclidean distance to ``other``."""
+        self._check_same_dimension(other)
+        return math.dist(self._float_components(), other._float_components())
+
+    def isclose(
+        self, other: Vector, *, rel_tol: float = 1e-09, abs_tol: float = 0.0
+    ) -> bool:
+        """Return whether this vector is approximately equal to ``other``."""
+        self._check_same_dimension(other)
+        if rel_tol < 0 or abs_tol < 0:
+            raise ValueError("Tolerances must be non-negative.")
+        if self == other:
+            return True  # also covers equal infinities
+        if not (self._is_finite() and other._is_finite()):
+            return False
+        # Scale both vectors by the same power of two (exact) so that neither
+        # the distance nor the lengths can overflow or underflow.
+        exponent, scaled = _scale_to_unit_range(
+            self._float_components() + other._float_components()
+        )
+        a, b = scaled[: self.dimension], scaled[self.dimension :]
+        tolerance = max(
+            rel_tol * max(math.hypot(*a), math.hypot(*b)),
+            _ldexp(abs_tol, -exponent),
+        )
+        return math.dist(a, b) <= tolerance
+
     # -- Internal helpers ---------------------------------------------------
 
     def _check_same_dimension(self, other: Vector) -> None:
         if self.dimension != other.dimension:
             raise DimensionMismatchError(self.dimension, other.dimension)
 
+    def _is_finite(self) -> bool:
+        return all(map(math.isfinite, self._components))
+
     def _check_finite(self, operation: str) -> None:
-        if not all(map(math.isfinite, self._components)):
+        if not self._is_finite():
             raise NonFiniteError(
                 f"{operation} needs finite components, got {self!r}. The "
                 "direction of a vector with nan or inf components is undefined."
