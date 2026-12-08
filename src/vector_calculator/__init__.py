@@ -7,9 +7,10 @@ from vector_calculator.exceptions import (
     VectorError,
     ZeroVectorError,
 )
-from vector_calculator.vector import Vector
+from vector_calculator.vector import Scalar, Vector
 
 __all__ = [
+    "Scalar",
     "Vector",
     "VectorError",
     "DimensionMismatchError",

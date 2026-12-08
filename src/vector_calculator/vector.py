@@ -9,14 +9,22 @@ already know.
 from __future__ import annotations
 
 import math
-from collections.abc import Iterator
+import numbers
+import reprlib
+from collections.abc import Iterable, Iterator
+from fractions import Fraction
+from typing import Self, cast
 
 from vector_calculator.exceptions import DimensionMismatchError, ZeroVectorError
 
-__all__ = ["Vector"]
+__all__ = ["Scalar", "Vector"]
 
-# A real-number scalar. ``bool`` is intentionally accepted as a subclass of int.
-type Scalar = int | float
+# The static type of a component or scalar. At runtime, every component and
+# scalar is checked against ``numbers.Real`` instead, which also admits
+# third-party real types that register themselves with the numeric tower.
+# Static type checkers do not support ``numbers.Real`` (int and float are not
+# subclasses of it), so the alias names the standard library's real types.
+type Scalar = int | float | Fraction
 
 
 class Vector:
@@ -44,14 +52,22 @@ class Vector:
     __slots__ = ("_components",)
 
     def __init__(self, *components: Scalar) -> None:
+        for index, component in enumerate(components):
+            if not isinstance(component, numbers.Real):
+                raise TypeError(_invalid_component_message(components, index))
         # ``*components`` is already an immutable tuple, so no defensive copy
         # is needed -- this is what makes the instance safely immutable.
-        self._components: tuple[float, ...] = components
+        self._components: tuple[Scalar, ...] = components
+
+    @classmethod
+    def from_iterable(cls, values: Iterable[Scalar]) -> Self:
+        """Create a vector from an iterable of components."""
+        return cls(*values)
 
     # -- Inspection ---------------------------------------------------------
 
     @property
-    def components(self) -> tuple[float, ...]:
+    def components(self) -> tuple[Scalar, ...]:
         """The vector's components as an immutable tuple."""
         return self._components
 
@@ -69,10 +85,10 @@ class Vector:
     def __len__(self) -> int:
         return len(self._components)
 
-    def __iter__(self) -> Iterator[float]:
+    def __iter__(self) -> Iterator[Scalar]:
         return iter(self._components)
 
-    def __getitem__(self, index: int) -> float:
+    def __getitem__(self, index: int) -> Scalar:
         return self._components[index]
 
     # -- Equality / hashing -------------------------------------------------
@@ -107,16 +123,16 @@ class Vector:
             *(a - b for a, b in zip(self._components, other._components, strict=True))
         )
 
-    def __mul__(self, scalar: object) -> Vector:
-        if not isinstance(scalar, (int, float)):
+    def __mul__(self, scalar: Scalar) -> Vector:
+        if not isinstance(scalar, numbers.Real):
             return NotImplemented
         return Vector(*(component * scalar for component in self._components))
 
     # Scalar multiplication is commutative: ``2 * v`` reuses ``v * 2``.
     __rmul__ = __mul__
 
-    def __truediv__(self, scalar: object) -> Vector:
-        if not isinstance(scalar, (int, float)):
+    def __truediv__(self, scalar: Scalar) -> Vector:
+        if not isinstance(scalar, numbers.Real):
             return NotImplemented
         return Vector(*(component / scalar for component in self._components))
 
@@ -138,7 +154,7 @@ class Vector:
         """
         return math.hypot(*self._components)
 
-    def dot(self, other: Vector) -> float:
+    def dot(self, other: Vector) -> Scalar:
         """Return the dot (scalar) product with ``other``.
 
         Args:
@@ -152,7 +168,15 @@ class Vector:
             DimensionMismatchError: If the vectors differ in dimension.
         """
         self._check_same_dimension(other)
-        return math.sumprod(self._components, other._components)
+        # sumprod() is exact for ints and Fractions and uses extended precision
+        # for floats; its stub only mentions float, hence the cast.
+        return cast(
+            Scalar,
+            math.sumprod(
+                cast(tuple[float, ...], self._components),
+                cast(tuple[float, ...], other._components),
+            ),
+        )
 
     def normalize(self) -> Vector:
         """Return a unit vector pointing in the same direction.
@@ -234,6 +258,24 @@ class Vector:
             raise ZeroVectorError(zero_message)
         length = math.hypot(*scaled)
         return tuple(component / length for component in scaled)
+
+
+def _invalid_component_message(components: tuple[object, ...], index: int) -> str:
+    component = components[index]
+    if (
+        len(components) == 1
+        and isinstance(component, Iterable)
+        and not isinstance(component, (str, bytes))
+    ):
+        return (
+            "Vector() takes the components as separate arguments, got a single "
+            f"{type(component).__name__}. Use Vector.from_iterable(values) or "
+            "Vector(*values) instead."
+        )
+    return (
+        "Vector components must be real numbers, got "
+        f"{type(component).__name__} {reprlib.repr(component)} at index {index}."
+    )
 
 
 def _scale_to_unit_range(values: tuple[float, ...]) -> tuple[int, tuple[float, ...]]:
