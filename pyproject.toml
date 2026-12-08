@@ -6,7 +6,8 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vector-calculator"
-version = "0.1.0"
+# The version is read from src/vector_calculator/__init__.py (see below).
+dynamic = ["version"]
 description = "A small, immutable n-dimensional Euclidean vector library."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -15,10 +16,25 @@ license-files = ["LICENSE"]
 authors = [{ name = "timur-manjosov" }]
 keywords = ["vector", "linear-algebra", "math"]
 classifiers = [
+    "Environment :: Console",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Education",
+    "Operating System :: OS Independent",
     "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Programming Language :: Python :: 3.15",
+    "Topic :: Scientific/Engineering :: Mathematics",
     "Typing :: Typed",
 ]
 dependencies = []
+
+[project.urls]
+Homepage = "https://github.com/timur-manjosov/vector-calculator"
+Issues = "https://github.com/timur-manjosov/vector-calculator/issues"
+Changelog = "https://github.com/timur-manjosov/vector-calculator/blob/main/CHANGELOG.md"
 
 [project.scripts]
 vecalc = "vector_calculator.cli:main"
@@ -32,6 +48,9 @@ dev = [
     # Ruff changes its formatting and default rules between minor releases.
     "ruff~=0.17.6",
 ]
+
+[tool.hatch.version]
+path = "src/vector_calculator/__init__.py"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/vector_calculator"]
@@ -58,6 +77,9 @@ convention = "numpy"
 # Tests and examples document themselves through their names.
 "tests/**" = ["D1"]
 "examples/**" = ["D1"]
+
+[tool.mypy]
+strict = true
 
 [tool.pyright]
 extraPaths = ["src"]
