@@ -251,15 +251,19 @@ class Vector:
             ZeroVectorError: If ``other`` is the zero vector.
         """
         self._check_same_dimension(other)
-        direction = other._unit_components(
-            "project_onto()", "Cannot project onto the zero vector."
-        )
         self._check_finite("project_onto()")
-        # Scale this vector by a power of two (exact) so that the dot product
-        # with the unit direction can neither overflow nor underflow.
-        exponent, scaled = _scale_to_unit_range(self._float_components())
-        length_along = math.sumprod(scaled, direction)
-        return Vector(*(_ldexp(length_along * u, exponent) for u in direction))
+        other._check_finite("project_onto()")
+        # proj = (s.o / o.o) * o. Both vectors are first scaled by powers of
+        # two (exact), s = 2**k * s' and o = 2**m * o', which gives
+        # proj = 2**k * (s'.o' / o'.o') * o'. The scaled dot products can
+        # neither overflow nor underflow, and no square root is involved.
+        k, s_scaled = _scale_to_unit_range(self._float_components())
+        _, o_scaled = _scale_to_unit_range(other._float_components())
+        o_squared = math.sumprod(o_scaled, o_scaled)
+        if o_squared == 0:
+            raise ZeroVectorError("Cannot project onto the zero vector.")
+        coefficient = math.sumprod(s_scaled, o_scaled) / o_squared
+        return Vector(*(_ldexp(coefficient * o, k) for o in o_scaled))
 
     def cross(self, other: Vector) -> Vector:
         """Return the cross product with ``other`` (3-dimensional only)."""

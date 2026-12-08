@@ -112,3 +112,9 @@ def test_projection_that_truly_overflows_gives_inf_like_multiplication() -> None
     p = big.project_onto(direction)
     assert p[0] == math.inf
     assert math.isfinite(p[1])
+
+
+def test_projection_avoids_square_root_rounding() -> None:
+    # Going through the unit vector (5, 5) / |(5, 5)| gives 0.9999999999999998.
+    assert Vector(2, 0).project_onto(Vector(5, 5)) == Vector(1, 1)
+    assert Vector(1, 2, 3).project_onto(Vector(2, 2, 2)) == Vector(2, 2, 2)
