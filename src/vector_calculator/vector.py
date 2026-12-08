@@ -163,12 +163,11 @@ class Vector:
         Raises:
             ZeroVectorError: If this is the zero vector, which has no direction.
         """
-        length = self.magnitude()
-        if length == 0:
-            raise ZeroVectorError(
+        return Vector(
+            *self._unit_components(
                 "The zero vector has no direction and cannot be normalized."
             )
-        return self / length
+        )
 
     def angle(self, other: Vector) -> float:
         """Return the angle to ``other`` in radians, in the range ``[0, pi]``.
@@ -184,12 +183,14 @@ class Vector:
             ZeroVectorError: If either vector is the zero vector.
         """
         self._check_same_dimension(other)
-        magnitudes = self.magnitude() * other.magnitude()
-        if magnitudes == 0:
-            raise ZeroVectorError("The angle to the zero vector is undefined.")
-        # Clamp to ``[-1, 1]`` to absorb floating-point error before acos.
-        cos_theta = max(-1.0, min(1.0, self.dot(other) / magnitudes))
-        return math.acos(cos_theta)
+        message = "The angle to the zero vector is undefined."
+        u = self._unit_components(message)
+        v = other._unit_components(message)
+        # Kahan's formula is accurate over the whole range [0, pi], unlike
+        # acos(cos_theta), which is ill-conditioned near 0 and pi.
+        difference = math.hypot(*(a - b for a, b in zip(u, v, strict=True)))
+        total = math.hypot(*(a + b for a, b in zip(u, v, strict=True)))
+        return 2.0 * math.atan2(difference, total)
 
     def project_onto(self, other: Vector) -> Vector:
         """Return the vector projection of this vector onto ``other``.
@@ -205,13 +206,50 @@ class Vector:
             ZeroVectorError: If ``other`` is the zero vector.
         """
         self._check_same_dimension(other)
-        other_squared = other.dot(other)
-        if other_squared == 0:
-            raise ZeroVectorError("Cannot project onto the zero vector.")
-        return (self.dot(other) / other_squared) * other
+        direction = other._unit_components("Cannot project onto the zero vector.")
+        # Scale this vector by a power of two (exact) so that the dot product
+        # with the unit direction can neither overflow nor underflow.
+        exponent, scaled = _scale_to_unit_range(self._float_components())
+        length_along = math.sumprod(scaled, direction)
+        return Vector(*(_ldexp(length_along * u, exponent) for u in direction))
 
     # -- Internal helpers ---------------------------------------------------
 
     def _check_same_dimension(self, other: Vector) -> None:
         if self.dimension != other.dimension:
             raise DimensionMismatchError(self.dimension, other.dimension)
+
+    def _float_components(self) -> tuple[float, ...]:
+        return tuple(float(component) for component in self._components)
+
+    def _unit_components(self, zero_message: str) -> tuple[float, ...]:
+        """Return the components of the unit vector in this direction.
+
+        The vector is first scaled by a power of two so that its largest
+        component lies in ``[0.5, 1)``. Scaling by a power of two is exact,
+        and afterwards the length can neither overflow nor underflow.
+        """
+        exponent, scaled = _scale_to_unit_range(self._float_components())
+        if not any(scaled):
+            raise ZeroVectorError(zero_message)
+        length = math.hypot(*scaled)
+        return tuple(component / length for component in scaled)
+
+
+def _scale_to_unit_range(values: tuple[float, ...]) -> tuple[int, tuple[float, ...]]:
+    """Split ``values`` into ``2**exponent * scaled`` with ``max|scaled|`` < 1.
+
+    Returns the exponent and the scaled values. For an all-zero input the
+    exponent is ``0`` and the values are returned unchanged.
+    """
+    largest = max(map(abs, values), default=0.0)
+    _, exponent = math.frexp(largest)
+    return exponent, tuple(math.ldexp(value, -exponent) for value in values)
+
+
+def _ldexp(value: float, exponent: int) -> float:
+    """Like :func:`math.ldexp`, but overflow yields ``+-inf`` like ``*`` does."""
+    try:
+        return math.ldexp(value, exponent)
+    except OverflowError:
+        return math.copysign(math.inf, value)
