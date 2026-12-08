@@ -140,6 +140,10 @@ class Vector:
     def __truediv__(self, scalar: Scalar) -> Vector:
         if not isinstance(scalar, numbers.Real):
             return NotImplemented
+        # Checked explicitly so that the zero-dimensional vector, which has no
+        # component to divide, behaves like every other vector.
+        if scalar == 0:
+            raise ZeroDivisionError("Cannot divide a vector by zero.")
         return Vector(*(component / scalar for component in self._components))
 
     def __neg__(self) -> Vector:

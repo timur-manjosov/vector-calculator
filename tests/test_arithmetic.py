@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from fractions import Fraction
 from typing import Any
 
 import pytest
@@ -54,3 +55,12 @@ def test_adding_a_non_vector_is_rejected(bad: Any) -> None:
         _ = Vector(1, 2) + bad
     with pytest.raises(TypeError):
         _ = Vector(1, 2) - bad
+
+
+@pytest.mark.parametrize(
+    "vector", [Vector(), Vector(0), Vector(1, 2), Vector(1.5, -2.5)]
+)
+@pytest.mark.parametrize("zero", [0, 0.0, -0.0, Fraction(0), False])
+def test_division_by_zero_raises_in_every_dimension(vector: Vector, zero: Any) -> None:
+    with pytest.raises(ZeroDivisionError):
+        _ = vector / zero
