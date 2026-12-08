@@ -42,7 +42,7 @@ jobs:
         run: ruff format --check .
 
       - name: Type-check
-        run: mypy --strict src tests
+        run: mypy --strict src tests examples
 
       - name: Test
         run: pytest
